@@ -78,3 +78,32 @@ v1 — CRUD для товаров и пользователей.
 v2 — Добавлены заказы и позиции заказа.
 v3 — Оформление заказа в транзакции.
 v4 — История заказов и аналитика (популярные товары).
+
+## 🧪 Тесты
+
+Unit-тесты HTTP-хендлеров товаров (`GetAllProducts`, `CreateProduct`, `UpdateProduct`, `DeleteProduct`) лежат в `internal/handlers/product/products_test.go`. Хранилище в тестах подменяется моком интерфейса `Products`, поэтому база данных для запуска не нужна. В каждом тесте проверяются статус ответа и тело.
+
+### Ветки с тестами
+
+- **`tests-manual`** — мок `ProductsMock` написан вручную в `internal/handlers/product/product_mock.go`. Поведение задаётся полями-функциями (`GetAllProductsFunc`, `CreateProductFunc` и т.д.). Если в интерфейсе `Products` появляется метод, его нужно дописать в мок руками.
+- **`tests-mockery`** — ручного мока нет. Мок генерируется утилитой [mockery](https://github.com/vektra/mockery) по директиве `go:generate` рядом с интерфейсом и лежит в `internal/handlers/product/mocks/Products.go`. Поведение задаётся через `.On(...).Return(...)`, а сам мок проверяет, что ожидаемые вызовы действительно были. При изменении интерфейса мок достаточно перегенерировать.
+
+### Запуск тестов
+
+```bash
+go test ./...
+```
+
+### Перегенерация моков (ветка `tests-mockery`)
+
+```bash
+go generate ./...
+```
+
+### Линтер
+
+```bash
+task linter
+```
+
+Нужен golangci-lint версии 2.x.
