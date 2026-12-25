@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -62,15 +63,73 @@ func TestGetAllProducts_Error(t *testing.T) {
 // =======================
 
 func TestCreateProduct_Success(t *testing.T) {
-	// TODO: Написать Unit-тест для создания продукта (200 OK)
+	mok := &ProductsMock{
+		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
+			return 42, nil
+		},
+	}
+
+	body := strings.NewReader(`{"name":"Dog Food","price":100,"stock":5}`)
+	req := httptest.NewRequest(http.MethodPost, "/products", body)
+	w := httptest.NewRecorder()
+
+	handler := New(slog.Default(), mok)
+	handler.CreateProduct(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Product created successfully") {
+		t.Fatalf("unexpected body: %s", w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), `"id":42`) {
+		t.Fatalf("expected id 42 in body: %s", w.Body.String())
+	}
 }
 
 func TestCreateProduct_BadRequest(t *testing.T) {
-	// TODO: Написать Unit-тест для создания продукта с невалидным JSON (400 Bad Request)
+	mok := &ProductsMock{
+		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
+			return 0, errors.New("bad json")
+		},
+	}
+
+	body := strings.NewReader(`{"name":1,"price":"100","stock":5}`)
+	req := httptest.NewRequest(http.MethodPost, "/products", body)
+	w := httptest.NewRecorder()
+
+	handler := New(slog.Default(), mok)
+	handler.CreateProduct(w, req)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Invalid JSON payload") {
+		t.Fatalf("unexpected body: %s", w.Body.String())
+	}
 }
 
 func TestCreateProduct_Fail(t *testing.T) {
-	// TODO: Написать Unit-тест для создания продукта при ошибке сервиса (500 Internal Server Error)
+	mok := &ProductsMock{
+		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
+			return 0, errors.New("DB error")
+		},
+	}
+
+	body := strings.NewReader(`{"name":"Dog Food","price":100,"stock":5}`)
+	req := httptest.NewRequest(http.MethodPost, "/products", body)
+	w := httptest.NewRecorder()
+
+	handler := New(slog.Default(), mok)
+	handler.CreateProduct(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Failed to create product") {
+		t.Fatalf("unexpected body: %s", w.Body.String())
+	}
+
 }
 
 // =======================
